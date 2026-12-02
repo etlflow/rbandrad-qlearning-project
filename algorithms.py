@@ -110,3 +110,46 @@ class QAgent:
         Decay epsilon once per episode, but never below epsilonMin.
         """
         self.epsilon = max(self.epsilonMin, self.epsilon * self.epsilonDecay)
+
+def train(agent, problem, episodes):
+    """
+    Train a learning agent for a fixed number of episodes.
+    agent    : an agent with getMove, update and endEpisode (QAgent, ApproxQAgent)
+    problem  : a problem instance (CliffJumper or CoinCatcher)
+    episodes : number of training episodes
+    Returns a list with the total reward of each episode (the learning curve).
+    """
+    episodeRewards = []
+
+    # explore while training
+    agent.exploring = True
+
+    for _ in range(episodes):
+        # fresh game; reset() returns the starting state
+        state = problem.reset()
+        done = False
+        totalReward = 0
+
+        while not done:
+            # agent picks a legal move (epsilon-greedy)
+            action = agent.getMove(problem)
+
+            # take the step
+            nextState, reward, crashed, done = problem.step(action)
+
+            # legal moves in the NEXT state, for the max in the update
+            nextMoves = problem.getLegalMoves()
+
+            # learn from this one transition
+            agent.update(state, action, reward, nextState, nextMoves, crashed)
+
+            totalReward += reward
+
+            # the next state becomes the current state
+            state = nextState
+
+        # one epsilon decay per episode
+        agent.endEpisode()
+        episodeRewards.append(totalReward)
+
+    return episodeRewards
