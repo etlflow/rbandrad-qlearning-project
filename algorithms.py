@@ -58,3 +58,16 @@ class QAgent:
         """
         # dict.get(key, default) returns default when the key is missing
         return self.qValues.get((state, action), 0)
+
+    def bestMove(self, state, moves):
+        """
+        Return the move in `moves` with the highest Q-value.
+        Ties are broken at random so the agent does not always favor one action.
+        """
+        # the highest value among the legal moves
+        bestValue = max(self.getQValue(state, move) for move in moves)
+
+        # every legal move that reaches that value
+        bestMoves = [move for move in moves if self.getQValue(state, move) == bestValue]
+
+        return self.rng.choice(bestMoves)
