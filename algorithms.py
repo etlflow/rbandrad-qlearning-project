@@ -13,6 +13,7 @@ class RandomAgent:
         moves = problem.getLegalMoves()
         return moves[random.randrange(len(moves))]
 
+
 class QAgent:
     """
     Tabular Q-learning agent.
