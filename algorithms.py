@@ -12,3 +12,49 @@ class RandomAgent:
     def getMove(self, problem):
         moves = problem.getLegalMoves()
         return moves[random.randrange(len(moves))]
+
+class QAgent:
+    """
+    Tabular Q-learning agent.
+    Keeps one value per (state, action) pair in a dictionary and updates it
+    from experience. Only legal moves are ever chosen or used in the max.
+    """
+
+    def __init__(
+        self,
+        alpha=0.1,
+        gamma=0.9,
+        epsilon=1.0,
+        epsilonDecay=0.999,
+        epsilonMin=0.05,
+        seed=None,
+    ):
+        # learning rate: how far each update moves the old value toward the target
+        self.alpha = alpha
+
+        # discount factor: how much future rewards count compared to the reward now
+        self.gamma = gamma
+
+        # exploration rate and its schedule
+        self.epsilon = epsilon
+        self.epsilonDecay = epsilonDecay
+        self.epsilonMin = epsilonMin
+
+        # Q-table: key is (state, action), a missing key means the value is 0
+        self.qValues = {}
+
+        # when False the agent always picks its best move (used for evaluation)
+        self.exploring = True
+
+        # its own random generator, so runs can be repeated with a seed
+        self.rng = random.Random(seed)
+
+    def __str__(self):
+        return "Q-Agent"
+
+    def getQValue(self, state, action):
+        """
+        Return Q(state, action), or 0 if the pair has never been updated.
+        """
+        # dict.get(key, default) returns default when the key is missing
+        return self.qValues.get((state, action), 0)
