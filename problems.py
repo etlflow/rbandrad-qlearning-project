@@ -69,7 +69,9 @@ class CliffJumper:
         # random number generator
         self.rng = np.random.default_rng(seed)
 
-        # sizes the Q-agent will need
+        # numActions is the size of the full action set; the actions that are
+        # legal in a given state come from getLegalMoves(), and agents must
+        # only choose or take the max over those legal actions. 
         self.numActions = 3
         self.numStates = self.width * (2**self.width)
 
