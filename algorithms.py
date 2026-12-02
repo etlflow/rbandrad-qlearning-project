@@ -153,3 +153,33 @@ def train(agent, problem, episodes):
         episodeRewards.append(totalReward)
 
     return episodeRewards
+
+
+def evaluate(agent, problem, episodes):
+    """
+    Play full episodes with no exploration and no learning.
+    Works for any agent, including RandomAgent.
+    Returns (mean reward per episode, mean steps per episode).
+    """
+    # turn exploration off, but only for agents that explore
+    if hasattr(agent, "exploring"):
+        agent.exploring = False
+
+    totalReward = 0
+    totalSteps = 0
+
+    for _ in range(episodes):
+        problem.reset()
+        done = False
+
+        while not done:
+            action = agent.getMove(problem)
+            _, reward, _, done = problem.step(action)
+            totalReward += reward
+            totalSteps += 1
+
+    # turn exploration back on so later training is not affected
+    if hasattr(agent, "exploring"):
+        agent.exploring = True
+
+    return totalReward / episodes, totalSteps / episodes
