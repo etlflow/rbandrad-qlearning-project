@@ -71,3 +71,17 @@ class QAgent:
         bestMoves = [move for move in moves if self.getQValue(state, move) == bestValue]
 
         return self.rng.choice(bestMoves)
+
+    def getMove(self, problem):
+        """
+        Epsilon-greedy choice among the legal moves.
+        """
+        state = problem._state()
+        moves = problem.getLegalMoves()
+
+        # with probability epsilon, explore: pick a random legal move
+        if self.exploring and self.rng.random() < self.epsilon:
+            return self.rng.choice(moves)
+
+        # otherwise exploit: pick the best legal move
+        return self.bestMove(state, moves)
