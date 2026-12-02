@@ -85,3 +85,27 @@ class QAgent:
 
         # otherwise exploit: pick the best legal move
         return self.bestMove(state, moves)
+
+    def update(self, state, action, reward, nextState, nextMoves, crashed):
+        """
+        One Q-learning update.
+        nextMoves : legal moves in nextState (from problem.getLegalMoves() after step)
+        crashed   : True if the episode ended in a crash (no future reward)
+        """
+        if crashed:
+            # a crash has no future, so the target is just the reward
+            target = reward
+        else:
+            # best value reachable from the next state, over LEGAL moves only
+            bestNext = max(self.getQValue(nextState, move) for move in nextMoves)
+            target = reward + self.gamma * bestNext
+
+        # move the old value a step of size alpha toward the target
+        oldValue = self.getQValue(state, action)
+        self.qValues[(state, action)] = oldValue + self.alpha * (target - oldValue)
+
+    def endEpisode(self):
+        """
+        Decay epsilon once per episode, but never below epsilonMin.
+        """
+        self.epsilon = max(self.epsilonMin, self.epsilon * self.epsilonDecay)
