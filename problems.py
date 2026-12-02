@@ -48,6 +48,7 @@ class CliffJumper:
         width=5,
         height=5,
         maxSteps=500,
+        verbose=False,
     ):
         # game settings (stored so reset/step can use them later)
         self.obstacleProb = obstacleProb
@@ -55,7 +56,8 @@ class CliffJumper:
         self.width = width
         self.height = height
         self.maxSteps = maxSteps
-
+        self.verbose = verbose
+        
         # rewards and costs
         # on a successful step
         self.surviveReward = 1
@@ -157,7 +159,8 @@ class CliffJumper:
 
         # reward
         if crashed:
-            print("CRASH!")
+            if self.verbose:
+                print("CRASH!")
             reward = self.crashReward
         else:
             reward = self.surviveReward
