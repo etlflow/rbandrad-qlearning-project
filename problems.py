@@ -247,13 +247,15 @@ class CoinCatcher:
         # rewards for catching a coin
         self.catchReward = 1
 
-        # cost for missing a row with coins that the paddle misses 
+        # cost for missing a row with coins that the paddle misses
         self.missReward = -0.5
 
         # random number generator
         self.rng = np.random.default_rng(seed)
 
-        # sizes the agents will need
+        # numActions is the size of the full action set; the actions that are
+        # legal in a given state come from getLegalMoves(), and agents must
+        # only choose or take the max over those legal actions. 
         self.numActions = 3
         self.numStates = self.width * 2 ** (self.width * self.lookahead)
 
