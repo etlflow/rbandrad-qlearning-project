@@ -82,7 +82,7 @@ class CliffJumper:
         # names of the features returned by getFeatures, in the same order
         self.featureNames = [
             "bias", "targetBlocked", "isThrust",
-            "atWall", "distToCenter", "currentColBlocked", 
+            "atWall", "distToCenter", "currentColBlocked",
             "rowDensity", "rowEmpty", "towardCenter",
             "openNeighbors",
         ]
@@ -322,9 +322,9 @@ class CoinCatcher:
 
         # names of the features returned by getFeatures, in the same order
         self.featureNames = [
-            "bias", "catchNow", "missNow", "row0Empty", "coinAboveTarget",
-            "distNearestCoinRow0", "distNearestCoinRow1", "isMove", "isStay",
-            "atWall", "distToCenter", "coinsRow0", "coinsRow1", "towardNextCoin",
+            "bias", "catchNow", "row0Empty", "coinAboveTarget",
+            "distNearestCoinRow0", "distNearestCoinRow1", "isMove",
+            "atWall", "coinsRow0", "coinsRow1", "towardNextCoin",
         ]
 
         # state variables, filled in by reset()
@@ -478,8 +478,6 @@ class CoinCatcher:
             float(action < 2),
             # atWall
             float(newCol == 0 or newCol == self.width - 1),
-            # distToCenter
-            abs(newCol - center) / center,
             # coinsRow0
             sum(row0) / self.maxCoins,
             # coinsRow1
