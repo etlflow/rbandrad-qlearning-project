@@ -1,42 +1,38 @@
+"""
+Runs every comparison for the project and writes the data to CSV files.
+compsToRun picks a subset: 0 = Cliff Jumper sweep, 1 = Coin Catcher sweep.
+"""
+
+import csv
+import time
+
 import problems as prb
 import algorithms as alg
 
-# comparisons to run: 0 = random agent on Cliff Jumper
-compsToRun = [0]
+# comparisons to run: 0 = Cliff Jumper sweep, 1 = Coin Catcher sweep
+compsToRun = [0, 1]
 
-def runRandom(env, agent, episodes):
+# the same training budget for both learning agents at every width
+trainEpisodes = 1000
+evalEpisodes = 100
+numSeeds = 10
+
+# with 1000 episodes, epsilon reaches its floor of 0.05 after about 600 episodes
+epsilonDecay = 0.995
+
+# complexity levels (widths) for each game
+cliffWidths = [5, 7, 9, 11, 13]
+coinWidths = [3, 4, 5, 6]
+
+
+def makeAgent(agentName, problem, seed):
     """
-    Play `episodes` full episodes and return the mean reward and mean steps.
-    env      : a problem instance (CliffJumper or CoinCatcher)
-    agent    : any agent with a getMove(problem) method
-    episodes : number of episodes to play
+    Build a fresh agent by name, using the shared settings.
     """
-    totalReward = 0
-    totalSteps = 0
+    if agentName == "Random":
+        return alg.RandomAgent()
 
-    for _ in range(episodes):
-        env.reset()
-        done = False
+    if agentName == "Q":
+        return alg.QAgent(seed=seed, epsilonDecay=epsilonDecay)
 
-        while not done:
-            action = agent.getMove(env)
-            _, reward, _, done = env.step(action)
-            totalReward += reward
-            totalSteps += 1
-
-    # averages over all episodes
-    return totalReward / episodes, totalSteps / episodes
-
-if 0 in compsToRun:
-    agent = alg.RandomAgent()
-    meanReward, meanSteps = runRandom(prb.CliffJumper(seed=0), agent, 20)
-    print(f"{agent} on Cliff Jumper")
-    print(f"Mean reward per episode: {meanReward:.2f}")
-    print(f"Mean steps per episode: {meanSteps:.2f}")
-
-if 1 in compsToRun:
-    agent = alg.RandomAgent()
-    meanReward, meanSteps = runRandom(prb.CoinCatcher(seed=0), agent, 20)
-    print(f"{agent} on Coin Catcher")
-    print(f"Mean reward per episode: {meanReward:.2f}")
-    print(f"Mean steps per episode: {meanSteps:.2f}")
+    return alg.ApproxQAgent(problem=problem, seed=seed, epsilonDecay=epsilonDecay)
