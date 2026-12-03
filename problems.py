@@ -1,5 +1,7 @@
 """
-This file contains the code for the Cryo Coupe: Cliff Jumper problem.
+This file contains the two problems: Cryo Coupe: Cliff Jumper and Coin Catcher.
+Both share the same interface (reset, step, getLegalMoves, getFeatures, showState),
+so every agent in algorithms.py can play either game.
 """
 
 import numpy as np
@@ -200,7 +202,6 @@ class CliffJumper:
 
         return moves
 
-
     def getFeatures(self, state, action):
         """
         Describe one (state, action) pair as a list of numbers, roughly 0 to 1.
@@ -250,7 +251,6 @@ class CliffJumper:
             openNeighbors / 3,
         ]
 
-
     def showState(self, ms=300):
         """
         Draw the current screen in a window and wait `ms` milliseconds.
@@ -281,6 +281,7 @@ class CliffJumper:
 
         cv2.imshow("Cryo Coupe", screen)
         cv2.waitKey(ms)
+
 
 class CoinCatcher:
     """

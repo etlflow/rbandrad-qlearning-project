@@ -1,5 +1,6 @@
 """
-This file will contain implementations of each algorithm/agent type.
+This file contains the agents (RandomAgent, QAgent, ApproxQAgent) and the
+shared train and evaluate functions used by comparisons.py and demo.py.
 """
 
 import random
