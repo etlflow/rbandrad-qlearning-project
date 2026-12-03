@@ -111,6 +111,84 @@ class QAgent:
         """
         self.epsilon = max(self.epsilonMin, self.epsilon * self.epsilonDecay)
 
+
+class ApproxQAgent(QAgent):
+    """
+    Approximate Q-learning agent.
+    Instead of a table, Q(state, action) is a weighted sum of features:
+        Q(s, a) = w1 * f1(s, a) + w2 * f2(s, a) + ...
+    It learns one weight per feature, so its memory does not grow with the
+    number of states. Choosing moves and decaying epsilon are inherited from QAgent.
+    """
+
+    def __init__(
+        self,
+        problem,
+        alpha=0.01,
+        gamma=0.9,
+        epsilon=1.0,
+        epsilonDecay=0.999,
+        epsilonMin=0.05,
+        seed=None,
+    ):
+        # set up alpha, gamma, epsilon, exploring and rng the same way QAgent does
+        super().__init__(alpha, gamma, epsilon, epsilonDecay, epsilonMin, seed)
+
+        # the problem supplies getFeatures and featureNames
+        self.problem = problem
+
+        # one weight per feature, all starting at 0
+        self.weights = [0.0] * len(problem.featureNames)
+
+    def __str__(self):
+        return "Approximate Q-Agent"
+
+    def getQValue(self, state, action):
+        """
+        Q(state, action) = sum of weight * feature over all features.
+        """
+        # feature values for this (state, action) pair
+        features = self.problem.getFeatures(state, action)
+
+        # weighted sum
+        return sum(w * f for w, f in zip(self.weights, features))
+
+    def update(self, state, action, reward, nextState, nextMoves, crashed):
+        """
+        One approximate Q-learning update.
+        Each weight moves in proportion to how wrong the prediction was
+        and how active its feature was in this (state, action) pair.
+        """
+        if crashed:
+            # a crash has no future, so the target is just the reward
+            target = reward
+        else:
+            # best value reachable from the next state, over LEGAL moves only
+            bestNext = max(self.getQValue(nextState, move) for move in nextMoves)
+            target = reward + self.gamma * bestNext
+
+        # how far off the current prediction is
+        difference = target - self.getQValue(state, action)
+
+        # nudge every weight; a feature that was 0 here leaves its weight unchanged
+        features = self.problem.getFeatures(state, action)
+        for i in range(len(self.weights)):
+            self.weights[i] += self.alpha * difference * features[i]
+
+    def topWeights(self, count=5):
+        """
+        The `count` features with the largest weight magnitude, biggest first.
+        Returns a list of (featureName, weight).
+        """
+        # pair each name with its learned weight
+        pairs = list(zip(self.problem.featureNames, self.weights))
+
+        # sort by size of the weight, ignoring its sign
+        pairs.sort(key=lambda pair: abs(pair[1]), reverse=True)
+
+        return pairs[:count]
+
+
 def train(agent, problem, episodes):
     """
     Train a learning agent for a fixed number of episodes.
