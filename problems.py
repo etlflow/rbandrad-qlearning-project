@@ -49,6 +49,7 @@ class CliffJumper:
         height=5,
         maxSteps=500,
         verbose=False,
+        featureNames=None,
     ):
         # game settings (stored so reset/step can use them later)
         self.obstacleProb = obstacleProb
@@ -57,7 +58,7 @@ class CliffJumper:
         self.height = height
         self.maxSteps = maxSteps
         self.verbose = verbose
-        
+
         # rewards and costs
         # on a successful step
         self.surviveReward = 1
@@ -73,9 +74,17 @@ class CliffJumper:
 
         # numActions is the size of the full action set; the actions that are
         # legal in a given state come from getLegalMoves(), and agents must
-        # only choose or take the max over those legal actions. 
+        # only choose or take the max over those legal actions.
         self.numActions = 3
         self.numStates = self.width * (2**self.width)
+
+        # names of the features returned by getFeatures, in the same order
+        self.featureNames = [
+            "bias", "targetBlocked", "targetOpen", "isThrust", "isCoast",
+            "atWall", "distToCenter", "currentColBlocked", "leftOfTargetBlocked",
+            "rightOfTargetBlocked", "rowDensity", "rowEmpty", "towardCenter",
+            "openNeighbors",
+        ]
 
         # state variables
         self.grid = None
@@ -189,6 +198,65 @@ class CliffJumper:
             moves.append(1)
 
         return moves
+
+
+    def getFeatures(self, state, action):
+        """
+        Describe one (state, action) pair as a list of numbers, roughly 0 to 1.
+        The state is decoded back into the car's column and the next row,
+        so this works for any state, not just the current one.
+        """
+        # undo _state(): the column picks the block, the remainder is the row bits
+        blockSize = 2**self.width
+        carCol = state // blockSize
+        rowBits = state % blockSize
+
+        # read the bits back into cells, leftmost cell = highest bit
+        row = [(rowBits >> (self.width - 1 - i)) & 1 for i in range(self.width)]
+
+        # the column the car moves into (only legal moves reach here)
+        newCol = carCol + [-1, 1, 0][action]
+        center = (self.width - 1) / 2
+
+        # count the open cells next to and at newCol that are on the board
+        openNeighbors = 0
+        for col in range(newCol - 1, newCol + 2):
+            if 0 <= col < self.width and row[col] == 0:
+                openNeighbors += 1
+
+        targetBlocked = float(row[newCol] == 1)
+
+        return [
+            # bias
+            1.0,
+            # targetBlocked
+            targetBlocked,
+            # targetOpen
+            1.0 - targetBlocked,
+            # isThrust
+            float(action < 2),
+            # isCoast
+            float(action == 2),
+            # atWall
+            float(newCol == 0 or newCol == self.width - 1),
+            # distToCenter
+            abs(newCol - center) / center,
+            # currentColBlocked
+            float(row[carCol] == 1),
+            # leftOfTargetBlocked
+            float(newCol == 0 or row[newCol - 1] == 1),
+            # rightOfTargetBlocked
+            float(newCol == self.width - 1 or row[newCol + 1] == 1),
+            # rowDensity
+            sum(row) / 2,
+            # rowEmpty
+            float(sum(row) == 0),
+            # towardCenter
+            float(abs(newCol - center) < abs(carCol - center)),
+            # openNeighbors
+            openNeighbors / 3,
+        ]
+
 
     def showState(self, ms=300):
         """
