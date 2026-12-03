@@ -30,7 +30,7 @@ def makeAgent(agentName, problem, seed):
     Build a fresh agent by name, using the shared settings.
     """
     if agentName == "Random":
-        return alg.RandomAgent()
+        return alg.RandomAgent(seed=seed)
 
     if agentName == "Q":
         return alg.QAgent(seed=seed, epsilonDecay=epsilonDecay)
