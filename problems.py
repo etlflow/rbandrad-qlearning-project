@@ -6,12 +6,12 @@ import numpy as np
 import cv2
 
 
-def makeRow(rng, obstacleProb, twoObstacleProb=0.5, width=5):
+def makeRow(rng, obstacleProb, maxObstacles=2, width=5):
     """
     Build one new row of obstacles.
     rng             : numpy Generator, e.g. np.random.default_rng(seed)
     obstacleProb    : probability the row contains ANY obstacles
-    twoObstacleProb : given a non-empty row, probability it has 2 obstacles (else 1)
+    maxObstacles    : maximum number of obstacles in a row
     width           : number of columns (5)
     Returns an int array of length `width`: 1 = obstacle, 0 = open.
     """
@@ -21,8 +21,8 @@ def makeRow(rng, obstacleProb, twoObstacleProb=0.5, width=5):
     # coin flip: does this row have any obstacles at all?
     if rng.random() < obstacleProb:
 
-        # how many obstacles in this row? 1 or 2
-        obstacleCount = 2 if rng.random() < twoObstacleProb else 1
+        # how many obstacles in this row? 1 up to maxObstacles
+        obstacleCount = rng.integers(1, maxObstacles + 1)
 
         # pick which columns hold obstacles (no repeats)
         obstacleCols = rng.choice(width, size=obstacleCount, replace=False)
@@ -43,18 +43,19 @@ class CliffJumper:
     def __init__(
         self,
         obstacleProb=0.5,
-        twoObstacleProb=0.5,
         seed=None,
         width=5,
         height=5,
         maxSteps=500,
         verbose=False,
-        featureNames=None,
     ):
         # game settings (stored so reset/step can use them later)
         self.obstacleProb = obstacleProb
-        self.twoObstacleProb = twoObstacleProb
         self.width = width
+        # wider screens get more obstacles per row so the game does not get easier
+        # as it grows: about 2 obstacles for every 5 columns, never fewer than 2
+        self.maxObstacles = max(2, round(0.4 * self.width))
+
         self.height = height
         self.maxSteps = maxSteps
         self.verbose = verbose
@@ -99,7 +100,7 @@ class CliffJumper:
         """
         # build `height` random rows, then stack them into a 2D array
         rows = [
-            makeRow(self.rng, self.obstacleProb, self.twoObstacleProb, self.width)
+            makeRow(self.rng, self.obstacleProb, self.maxObstacles, self.width)
             for _ in range(self.height)
         ]
 
@@ -160,7 +161,7 @@ class CliffJumper:
 
             # scroll: drop row 0, append a new random row at the end
             newRow = makeRow(
-                self.rng, self.obstacleProb, self.twoObstacleProb, self.width
+                self.rng, self.obstacleProb, self.maxObstacles, self.width
             )
             self.grid = np.vstack((self.grid[1:], newRow))
 
@@ -299,7 +300,6 @@ class CoinCatcher:
     def __init__(
         self,
         coinProb=0.5,
-        twoCoinProb=0.5,
         seed=None,
         width=3,
         lookahead=2,
@@ -307,7 +307,8 @@ class CoinCatcher:
     ):
         # game settings (stored so reset/step can use them later)
         self.coinProb = coinProb
-        self.twoCoinProb = twoCoinProb
+        # at most 2 coins in any row, at every width.
+        self.maxCoins = 2
         self.width = width
         self.lookahead = lookahead
         self.maxSteps = maxSteps
@@ -348,7 +349,7 @@ class CoinCatcher:
         """
         # build `lookahead` random rows of coins, then stack them into a 2D array
         rows = [
-            makeRow(self.rng, self.coinProb, self.twoCoinProb, self.width)
+            makeRow(self.rng, self.coinProb, self.maxCoins, self.width)
             for _ in range(self.lookahead)
         ]
 
@@ -401,7 +402,7 @@ class CoinCatcher:
             reward = self.missReward
 
         # scroll: drop row 0, append a new random row at the end
-        newRow = makeRow(self.rng, self.coinProb, self.twoCoinProb, self.width)
+        newRow = makeRow(self.rng, self.coinProb, self.maxCoins, self.width)
         self.grid = np.vstack((self.grid[1:], newRow))
 
         self.stepCount += 1
