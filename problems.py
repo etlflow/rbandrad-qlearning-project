@@ -81,9 +81,9 @@ class CliffJumper:
 
         # names of the features returned by getFeatures, in the same order
         self.featureNames = [
-            "bias", "targetBlocked", "targetOpen", "isThrust", "isCoast",
-            "atWall", "distToCenter", "currentColBlocked", "leftOfTargetBlocked",
-            "rightOfTargetBlocked", "rowDensity", "rowEmpty", "towardCenter",
+            "bias", "targetBlocked", "isThrust",
+            "atWall", "distToCenter", "currentColBlocked", 
+            "rowDensity", "rowEmpty", "towardCenter",
             "openNeighbors",
         ]
 
@@ -232,24 +232,16 @@ class CliffJumper:
             1.0,
             # targetBlocked
             targetBlocked,
-            # targetOpen
-            1.0 - targetBlocked,
             # isThrust
             float(action < 2),
-            # isCoast
-            float(action == 2),
             # atWall
             float(newCol == 0 or newCol == self.width - 1),
             # distToCenter
             abs(newCol - center) / center,
             # currentColBlocked
             float(row[carCol] == 1),
-            # leftOfTargetBlocked
-            float(newCol == 0 or row[newCol - 1] == 1),
-            # rightOfTargetBlocked
-            float(newCol == self.width - 1 or row[newCol + 1] == 1),
             # rowDensity
-            sum(row) / 2,
+            sum(row) / self.maxObstacles,
             # rowEmpty
             float(sum(row) == 0),
             # towardCenter
@@ -474,8 +466,6 @@ class CoinCatcher:
             1.0,
             # catchNow
             float(row0[newCol] == 1),
-            # missNow
-            float(sum(row0) > 0 and row0[newCol] == 0),
             # row0Empty
             float(sum(row0) == 0),
             # coinAboveTarget
@@ -486,16 +476,14 @@ class CoinCatcher:
             nearestCoin(row1, newCol),
             # isMove
             float(action < 2),
-            # isStay
-            float(action == 2),
             # atWall
             float(newCol == 0 or newCol == self.width - 1),
             # distToCenter
             abs(newCol - center) / center,
             # coinsRow0
-            sum(row0) / 2,
+            sum(row0) / self.maxCoins,
             # coinsRow1
-            sum(row1) / 2,
+            sum(row1) / self.maxCoins,
             # towardNextCoin
             float(nearestCoin(row1, newCol) < nearestCoin(row1, paddleCol)),
         ]
