@@ -327,6 +327,13 @@ class CoinCatcher:
         self.numActions = 3
         self.numStates = self.width * 2 ** (self.width * self.lookahead)
 
+        # names of the features returned by getFeatures, in the same order
+        self.featureNames = [
+            "bias", "catchNow", "missNow", "row0Empty", "coinAboveTarget",
+            "distNearestCoinRow0", "distNearestCoinRow1", "isMove", "isStay",
+            "atWall", "distToCenter", "coinsRow0", "coinsRow1", "towardNextCoin",
+        ]
+
         # state variables, filled in by reset()
         self.grid = None
         self.paddleCol = None
