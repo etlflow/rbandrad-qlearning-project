@@ -80,3 +80,51 @@ def runSweep(gameName, makeProblem, widths, resultsWriter, weightsWriter):
         print(f"{gameName} width {width} done")
 
     return summary
+
+
+def printSummary(gameName, summary):
+    """
+    Print the mean reward of each agent at each width, and the first width
+    where approximate Q-learning beats tabular Q-learning (the crossover).
+    """
+    print(f"\n{gameName}: mean evaluation reward over {numSeeds} seeds")
+    print("width   Random        Q   Approx")
+
+    crossover = None
+    for width, rewards in summary.items():
+        # average each agent's rewards over the seeds
+        means = {name: sum(values) / len(values) for name, values in rewards.items()}
+        print(f"{width:5d} {means['Random']:8.2f} {means['Q']:8.2f} {means['Approx']:8.2f}")
+
+        # remember the first width where Approx is ahead
+        if crossover is None and means["Approx"] > means["Q"]:
+            crossover = width
+
+    print(f"Crossover width: {crossover}")
+
+
+# open both output files; "w" starts them fresh on every run
+with open("results.csv", "w", newline="") as resultsFile, open("weights.csv", "w", newline="") as weightsFile:
+    resultsWriter = csv.writer(resultsFile)
+    weightsWriter = csv.writer(weightsFile)
+
+    # column names
+    resultsWriter.writerow(["game", "width", "numStates", "agent", "seed", "meanReward", "meanSteps", "trainSeconds"])
+    weightsWriter.writerow(["game", "width", "seed", "feature", "weight"])
+
+    if 0 in compsToRun:
+        # Cliff Jumper is capped at 200 steps so training time stays reasonable
+        summary = runSweep(
+            "CliffJumper",
+            lambda width, seed: prb.CliffJumper(seed=seed, width=width, maxSteps=200),
+            cliffWidths, resultsWriter, weightsWriter,
+        )
+        printSummary("CliffJumper", summary)
+
+    if 1 in compsToRun:
+        summary = runSweep(
+            "CoinCatcher",
+            lambda width, seed: prb.CoinCatcher(seed=seed, width=width),
+            coinWidths, resultsWriter, weightsWriter,
+        )
+        printSummary("CoinCatcher", summary)
