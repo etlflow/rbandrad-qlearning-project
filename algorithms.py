@@ -6,12 +6,20 @@ import random
 
 
 class RandomAgent:
+    """
+    Picks uniformly among the legal moves. The baseline every learner must beat.
+    """
+
+    def __init__(self, seed=None):
+        # its own random generator, so runs can be repeated with a seed
+        self.rng = random.Random(seed)
+
     def __str__(self):
         return "Random Agent"
 
     def getMove(self, problem):
-        moves = problem.getLegalMoves()
-        return moves[random.randrange(len(moves))]
+        # any legal move, all equally likely
+        return self.rng.choice(problem.getLegalMoves())
 
 
 class QAgent:
