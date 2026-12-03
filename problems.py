@@ -323,7 +323,7 @@ class CoinCatcher:
 
         # numActions is the size of the full action set; the actions that are
         # legal in a given state come from getLegalMoves(), and agents must
-        # only choose or take the max over those legal actions. 
+        # only choose or take the max over those legal actions.
         self.numActions = 3
         self.numStates = self.width * 2 ** (self.width * self.lookahead)
 
@@ -340,7 +340,7 @@ class CoinCatcher:
         self.stepCount = None
 
         self.reset()
-    
+
     def reset(self):
         """
         Start a new episode: fresh random rows, paddle in the center column.
@@ -429,6 +429,75 @@ class CoinCatcher:
             moves.append(1)
 
         return moves
+
+    def getFeatures(self, state, action):
+        """
+        Describe one (state, action) pair as a list of numbers, roughly 0 to 1.
+        The state is decoded back into the paddle's column and the visible rows.
+        Assumes lookahead = 2 (row 0 arrives next, row 1 after that).
+        """
+        # undo _state(): the column picks the block, the remainder is the grid bits
+        blockSize = 2**(self.width * self.lookahead)
+        paddleCol = state // blockSize
+        gridBits = state % blockSize
+
+        # read all the bits back into cells, first cell = highest bit
+        numCells = self.width * self.lookahead
+        cells = [(gridBits >> (numCells - 1 - i)) & 1 for i in range(numCells)]
+
+        # split the flat list back into rows of `width` cells
+        row0 = cells[0:self.width]
+        row1 = cells[self.width:2 * self.width]
+
+        # the column the paddle moves into (only legal moves reach here)
+        newCol = paddleCol + [-1, 1, 0][action]
+        center = (self.width - 1) / 2
+
+        def nearestCoin(row, col):
+            """
+            Distance from `col` to the nearest coin in `row`, scaled to 0..1.
+            Returns 1.0 when the row has no coins.
+            """
+            # columns in this row that hold a coin
+            coinCols = [c for c in range(self.width) if row[c] == 1]
+
+            # no coins: treat it as the farthest possible distance
+            if not coinCols:
+                return 1.0
+
+            # closest coin, divided by the widest possible gap
+            return min(abs(col - c) for c in coinCols) / (self.width - 1)
+
+        return [
+            # bias
+            1.0,
+            # catchNow
+            float(row0[newCol] == 1),
+            # missNow
+            float(sum(row0) > 0 and row0[newCol] == 0),
+            # row0Empty
+            float(sum(row0) == 0),
+            # coinAboveTarget
+            float(row1[newCol] == 1),
+            # distNearestCoinRow0
+            nearestCoin(row0, newCol),
+            # distNearestCoinRow1
+            nearestCoin(row1, newCol),
+            # isMove
+            float(action < 2),
+            # isStay
+            float(action == 2),
+            # atWall
+            float(newCol == 0 or newCol == self.width - 1),
+            # distToCenter
+            abs(newCol - center) / center,
+            # coinsRow0
+            sum(row0) / 2,
+            # coinsRow1
+            sum(row1) / 2,
+            # towardNextCoin
+            float(nearestCoin(row1, newCol) < nearestCoin(row1, paddleCol)),
+        ]
 
     def showState(self, ms=300):
         """
