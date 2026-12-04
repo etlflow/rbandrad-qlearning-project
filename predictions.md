@@ -1,5 +1,5 @@
 # Feature Weight Predictions
-Written before training `ApproxQAgent`. Ranked by expected weight magnitude (1 = largest).
+Written before any learned weights were inspected. Ranked by expected weight magnitude (1 = largest).
 
 ## Cliff Jumper
 | Rank | Feature | Sign | Reason |
